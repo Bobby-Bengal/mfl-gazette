@@ -237,10 +237,6 @@
     /* ── ADMIN ── */
     .team-admin-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 1.25rem; border-bottom: 1px solid var(--border); }
     .team-admin-row:last-child { border-bottom: none; }
-    .spiff-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 1.25rem; border-bottom: 1px solid var(--border); }
-    .spiff-row:last-child { border-bottom: none; }
-    .spiff-name { font-size: 12px; color: var(--text2); }
-    .spiff-winner { font-size: 11px; color: var(--text3); margin-top: 2px; }
 
     /* ── PROGRESS ── */
     .progress-wrap { background: rgba(255,255,255,0.06); border-radius: 4px; height: 5px; margin-top: 6px; }
@@ -902,13 +898,6 @@
       <div>
         <div class="card">
           <div class="card-header">
-            <span class="card-title">Spiff Ledger</span>
-            <span class="badge badge-gray">18 × $15</span>
-          </div>
-          <div id="spiff-list"></div>
-        </div>
-        <div class="card" style="margin-top:0;">
-          <div class="card-header">
             <span class="card-title">Season Settings</span>
           </div>
           <div style="padding:1rem 1.25rem;display:flex;flex-direction:column;gap:6px;">
@@ -1326,7 +1315,8 @@ function openWeek(w) {
    FINANCES
 ══════════════════════════════════════════════ */
 function renderEarnings() {
-  const totalSpiffs = spiffData.filter(s=>s.paid).length * 15;
+  const spiffsAwarded = TEAMS.reduce((s,t)=>s+t.spiffs,0);
+  const totalSpiffs = spiffsAwarded * 15;
   const totalWinMoney = TEAMS.reduce((s,t)=>(s+(t.h2h+t.top5)*40),0);
   const distributed = totalWinMoney + totalSpiffs;
 
@@ -1334,7 +1324,7 @@ function renderEarnings() {
     <div class="stat-card"><div class="stat-label">Total Pool</div><div class="stat-val">$10,000</div><div class="stat-sub">10 × $1,000 buy-in</div></div>
     <div class="stat-card"><div class="stat-label">Distributed</div><div class="stat-val">$${distributed}</div><div class="stat-sub">${Math.round(distributed/100)}% paid out</div></div>
     <div class="stat-card"><div class="stat-label">Remaining</div><div class="stat-val">$${10000-distributed}</div><div class="stat-sub">pending</div></div>
-    <div class="stat-card"><div class="stat-label">Spiffs Paid</div><div class="stat-val">${spiffData.filter(s=>s.paid).length}/18</div><div class="stat-sub">$${totalSpiffs} of $270</div></div>
+    <div class="stat-card"><div class="stat-label">Spiffs Awarded</div><div class="stat-val">${spiffsAwarded}/18</div><div class="stat-sub">$${totalSpiffs} of $270</div></div>
   `;
 
   document.getElementById('earnings-body').innerHTML = TEAMS.map(t=>{
@@ -1371,21 +1361,6 @@ function renderAdmin() {
       <span style="font-size:13px;color:var(--text);">${name}</span>
     </div>
   `).join('');
-
-  document.getElementById('spiff-list').innerHTML = spiffData.map(s=>`
-    <div class="spiff-row">
-      <div><div class="spiff-name">Spiff #${s.id}${s.name!==`Spiff ${s.id}`?' — '+s.name:''}</div><div class="spiff-winner">Winner: ${s.winner}</div></div>
-      <div style="display:flex;align-items:center;gap:6px;">
-        <span class="badge ${s.paid?'badge-green':'badge-gray'}">${s.paid?'PAID':'$15'}</span>
-        <button onclick="toggleSpiff(${s.id})" style="background:var(--surface2);border:1px solid var(--border2);color:var(--text2);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;">${s.paid?'Undo':'Mark paid'}</button>
-      </div>
-    </div>
-  `).join('');
-}
-
-function toggleSpiff(id) {
-  const s = spiffData.find(x=>x.id===id);
-  if (s) { s.paid=!s.paid; renderAdmin(); renderEarnings(); toast(s.paid?`Spiff #${id} marked paid`:`Spiff #${id} unpaid`); }
 }
 
 /* ══════════════════════════════════════════════
