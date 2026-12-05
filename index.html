@@ -455,6 +455,66 @@
        PLAYOFFS
   ══════════════════════════════════════════════ -->
   <div id="playoffs" class="section">
+    <!-- Interactive bracket -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Playoff Bracket</span>
+        <span class="badge badge-gray">Live — updates as scores are entered</span>
+      </div>
+      <div class="bracket-scroll">
+        <div class="col-headers">
+          <div class="col-h"><div class="col-h-week">Week 14</div><div class="col-h-sub">Round 1 · seeded</div></div>
+          <div class="col-h"><div class="col-h-week">Week 15</div><div class="col-h-sub">Round 2 · re-seeded</div></div>
+          <div class="col-h"><div class="col-h-week">Week 16</div><div class="col-h-sub">Round 3 · re-seeded</div></div>
+          <div class="col-h"><div class="col-h-week">Week 17</div><div class="col-h-sub">Round 4 · final</div></div>
+          <div class="col-h"><div class="col-h-week">Final</div><div class="col-h-sub">standings & pay</div></div>
+        </div>
+        <div class="bracket" id="bracket-grid"></div>
+      </div>
+      <div class="bracket-legend">
+        <div class="leg"><div class="leg-sq" style="background:var(--win-bg);border-color:var(--win-bd);"></div> Win</div>
+        <div class="leg"><div class="leg-sq" style="background:var(--loss-bg);border-color:#ccc;"></div> Loss</div>
+        <div class="leg"><div class="leg-sq" style="background:var(--ups-bg);border-color:var(--ups-bd);"></div> Upset</div>
+        <div class="leg"><span style="color:var(--up-clr);font-size:11px;">▲</span> Seed up</div>
+        <div class="leg"><span style="color:var(--dn-clr);font-size:11px;">▼</span> Seed down</div>
+        <div class="leg"><span style="font-size:11px;">⚡</span> Upset flag</div>
+      </div>
+    </div>
+
+    <!-- Commissioner: enter scores -->
+    <div class="admin-panel">
+      <button class="admin-toggle" onclick="toggleBracketAdmin()" id="bracket-admin-toggle-btn">Commissioner: Enter Scores ▾</button>
+      <div class="admin-body" id="bracket-admin-body">
+        <div class="admin-row">
+          <label class="admin-label">Week 13 final seeds (best seed first — 10 team abbreviations, comma or space separated)</label>
+          <input class="admin-input" id="bracket-admin-seeds" value="BDG, CRK, WIZ, OOL, CLP, LOF, BLU, SDG, HBL, POT" />
+          <button class="admin-btn secondary" style="margin-top:8px;" onclick="applyBracketSeeds()">Set Seeds</button>
+        </div>
+        <div class="admin-row">
+          <label class="admin-label">Enter a round's scores</label>
+          <div style="display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
+            <select class="admin-select" id="bracket-admin-round" style="width:140px;">
+              <option value="14">Week 14 — Round 1</option>
+              <option value="15">Week 15 — Round 2</option>
+              <option value="16">Week 16 — Round 3</option>
+              <option value="17">Week 17 — Round 4</option>
+            </select>
+          </div>
+          <textarea class="admin-textarea" id="bracket-admin-scores" placeholder="One team per line, e.g.&#10;BDG 87.4&#10;LOF 69.1&#10;... (all 10 teams)"></textarea>
+          <div style="margin-top:8px;">
+            <button class="admin-btn" onclick="applyBracketRoundScores()">Preview This Round</button>
+            <button class="admin-btn secondary" onclick="clearBracketRound()">Clear This Round</button>
+          </div>
+        </div>
+        <div class="admin-status" id="bracket-admin-status"></div>
+        <div class="admin-row" style="border-top:1px solid rgba(255,255,255,0.15);padding-top:1rem;">
+          <div class="admin-note">This recalculates live in your browser but isn't saved anywhere permanent. When a week is final, use the button below to grab the updated data — paste it over the SEASON DATA block in this file's source, then re-upload to Netlify so everyone sees it.</div>
+          <button class="admin-btn secondary" style="margin-top:8px;" onclick="exportBracketData()">Copy Updated Data Block</button>
+          <textarea class="admin-textarea" id="bracket-admin-export" style="margin-top:8px;display:none;color:#7ddc7d;background:rgba(0,0,0,0.3);" readonly></textarea>
+        </div>
+      </div>
+    </div>
+
     <div class="two-col">
       <div>
         <div class="card">
@@ -497,78 +557,19 @@
       </div>
     </div>
 
-    <!-- Commissioner: enter scores -->
-    <div class="admin-panel">
-      <button class="admin-toggle" onclick="toggleBracketAdmin()" id="bracket-admin-toggle-btn">Commissioner: Enter Scores ▾</button>
-      <div class="admin-body" id="bracket-admin-body">
-        <div class="admin-row">
-          <label class="admin-label">Week 13 final seeds (best seed first — 10 team abbreviations, comma or space separated)</label>
-          <input class="admin-input" id="bracket-admin-seeds" value="BDG, LOF, HBL, CRK, CLP, BLU, OOL, POT, SDG, WIZ" />
-          <button class="admin-btn secondary" style="margin-top:8px;" onclick="applyBracketSeeds()">Set Seeds</button>
-        </div>
-        <div class="admin-row">
-          <label class="admin-label">Enter a round's scores</label>
-          <div style="display:flex;gap:10px;margin-bottom:8px;flex-wrap:wrap;">
-            <select class="admin-select" id="bracket-admin-round" style="width:140px;">
-              <option value="14">Week 14 — Round 1</option>
-              <option value="15">Week 15 — Round 2</option>
-              <option value="16">Week 16 — Round 3</option>
-              <option value="17">Week 17 — Round 4</option>
-            </select>
-          </div>
-          <textarea class="admin-textarea" id="bracket-admin-scores" placeholder="One team per line, e.g.&#10;BDG 87.4&#10;LOF 69.1&#10;... (all 10 teams)"></textarea>
-          <div style="margin-top:8px;">
-            <button class="admin-btn" onclick="applyBracketRoundScores()">Preview This Round</button>
-            <button class="admin-btn secondary" onclick="clearBracketRound()">Clear This Round</button>
-          </div>
-        </div>
-        <div class="admin-status" id="bracket-admin-status"></div>
-        <div class="admin-row" style="border-top:1px solid rgba(255,255,255,0.15);padding-top:1rem;">
-          <div class="admin-note">This recalculates live in your browser but isn't saved anywhere permanent. When a week is final, use the button below to grab the updated data — paste it over the SEASON DATA block in this file's source, then re-upload to Netlify so everyone sees it.</div>
-          <button class="admin-btn secondary" style="margin-top:8px;" onclick="exportBracketData()">Copy Updated Data Block</button>
-          <textarea class="admin-textarea" id="bracket-admin-export" style="margin-top:8px;display:none;color:#7ddc7d;background:rgba(0,0,0,0.3);" readonly></textarea>
-        </div>
-      </div>
-    </div>
-
-    <!-- Interactive bracket -->
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">Playoff Bracket</span>
-        <span class="badge badge-gray">Live — updates as scores are entered</span>
-      </div>
-      <div class="bracket-scroll">
-        <div class="col-headers">
-          <div class="col-h"><div class="col-h-week">Week 14</div><div class="col-h-sub">Round 1 · seeded</div></div>
-          <div class="col-h"><div class="col-h-week">Week 15</div><div class="col-h-sub">Round 2 · re-seeded</div></div>
-          <div class="col-h"><div class="col-h-week">Week 16</div><div class="col-h-sub">Round 3 · re-seeded</div></div>
-          <div class="col-h"><div class="col-h-week">Week 17</div><div class="col-h-sub">Round 4 · final</div></div>
-          <div class="col-h"><div class="col-h-week">Final</div><div class="col-h-sub">standings & pay</div></div>
-        </div>
-        <div class="bracket" id="bracket-grid"></div>
-      </div>
-      <div class="bracket-legend">
-        <div class="leg"><div class="leg-sq" style="background:var(--win-bg);border-color:var(--win-bd);"></div> Win</div>
-        <div class="leg"><div class="leg-sq" style="background:var(--loss-bg);border-color:#ccc;"></div> Loss</div>
-        <div class="leg"><div class="leg-sq" style="background:var(--ups-bg);border-color:var(--ups-bd);"></div> Upset</div>
-        <div class="leg"><span style="color:var(--up-clr);font-size:11px;">▲</span> Seed up</div>
-        <div class="leg"><span style="color:var(--dn-clr);font-size:11px;">▼</span> Seed down</div>
-        <div class="leg"><span style="font-size:11px;">⚡</span> Upset flag</div>
-      </div>
-    </div>
-
     <!-- Tiebreaker / seeding rules -->
     <div class="card">
       <div class="card-header">
-        <span class="card-title">a) Regular Season Standings → Playoff Seeding</span>
+        <span class="card-title">a) Regular Season Standings → Playoff Seeding (Week 14 only)</span>
         <span class="badge badge-gray">Applied in order</span>
       </div>
       <div style="padding:1rem 1.25rem;display:flex;flex-direction:column;gap:8px;">
-        <div class="fin-row"><span style="color:var(--text3);">1</span><span style="color:var(--text2);">Head to head W-L</span></div>
-        <div class="fin-row"><span style="color:var(--text3);">2</span><span style="color:var(--text2);">Net points, head to head (Points For minus Points Against)</span></div>
-        <div class="fin-row"><span style="color:var(--text3);">3</span><span style="color:var(--text2);">Strength of schedule (most total Points Against)</span></div>
-        <div class="fin-row"><span style="color:var(--text3);">4</span><span style="color:var(--text2);">Most total Points For</span></div>
-        <div class="fin-row" style="border:none;"><span style="color:var(--text3);">5</span><span style="color:var(--text2);">Coin toss</span></div>
+        <div class="fin-row"><span style="color:var(--text3);">1</span><span style="color:var(--text2);">Regular Season W-L</span></div>
+        <div class="fin-row"><span style="color:var(--text3);">2</span><span style="color:var(--text2);">Head to Head W-L among tied teams</span></div>
+        <div class="fin-row"><span style="color:var(--text3);">3</span><span style="color:var(--text2);">Net points head to head among tied teams (Points For minus Points Against)</span></div>
+        <div class="fin-row"><span style="color:var(--text3);">4</span><span style="color:var(--text2);">Strength of schedule (most total Points Against)</span></div>
+        <div class="fin-row"><span style="color:var(--text3);">5</span><span style="color:var(--text2);">Most total Points For</span></div>
+        <div class="fin-row" style="border:none;"><span style="color:var(--text3);">6</span><span style="color:var(--text2);">Coin toss</span></div>
       </div>
       <div style="padding:0 1.25rem 1rem;font-size:11px;color:var(--text3);">If more than two teams are tied, break the first tie then restart from #1. Determines the 1–10 seed entering Week 14.</div>
     </div>
@@ -585,7 +586,7 @@
         <div class="fin-row"><span style="color:var(--text3);">4</span><span style="color:var(--text2);">Net playoffs points (Points For minus Points Against)</span></div>
         <div class="fin-row" style="border:none;"><span style="color:var(--text3);">5</span><span style="color:var(--text2);">Regular season seed</span></div>
       </div>
-      <div style="padding:0 1.25rem 1rem;font-size:11px;color:var(--text3);">Applied after every postseason round (Weeks 14–17) to re-seed all 10 teams. The live bracket below computes this automatically as scores are entered.</div>
+      <div style="padding:0 1.25rem 1rem;font-size:11px;color:var(--text3);">Applied after every postseason round (Weeks 14–17) to re-seed all 10 teams. The live bracket computes this automatically as scores are entered.</div>
     </div>
 
     <!-- Example bracket simulation -->
@@ -788,7 +789,8 @@
               <th>Team</th>
               <th>Reg Wins $</th>
               <th>Spiffs $</th>
-              <th>Postseason $</th>
+              <th>Playoffs $</th>
+              <th>Week 18 Derby $</th>
               <th>Total Earned</th>
               <th>Net (vs $1,000)</th>
             </tr>
@@ -933,16 +935,16 @@
    DATA
 ══════════════════════════════════════════════ */
 const TEAMS = [
-  { id: 'bigdogs',   name: 'Big Dogs',    owners: 'Bob H. & Chris',         h2h: 3, top5: 3, pts: 196, spiffs: 1, postseason: 0 },
-  { id: 'bluecheese',name: 'Blue Cheese', owners: 'Reg & John',             h2h: 2, top5: 2, pts: 165, spiffs: 0, postseason: 0 },
-  { id: 'clapperz',  name: 'Clapperz',   owners: 'Steve',                  h2h: 2, top5: 1, pts: 135, spiffs: 1, postseason: 0 },
-  { id: 'crankees',  name: 'Crankees',   owners: 'Drew & J',               h2h: 2, top5: 2, pts: 166, spiffs: 0, postseason: 0 },
-  { id: 'huterball', name: 'Huterball',  owners: 'Jeff',                   h2h: 2, top5: 1, pts: 157, spiffs: 1, postseason: 0 },
-  { id: 'jackpots',  name: 'Jackpots',   owners: 'Bill & Ray',             h2h: 0, top5: 1, pts: 126, spiffs: 0, postseason: 0 },
-  { id: 'legends',   name: 'Legends',    owners: 'Bobby A.',               h2h: 0, top5: 1, pts: 122, spiffs: 0, postseason: 0 },
-  { id: 'ool',       name: 'Out of Luck',owners: 'Rob W.',                 h2h: 0, top5: 1, pts: 105, spiffs: 0, postseason: 0 },
-  { id: 'slimey',    name: 'Slimey Dogs',owners: 'Don, Brendan & Kieran',  h2h: 1, top5: 1, pts: 109, spiffs: 0, postseason: 0 },
-  { id: 'wizards',   name: 'Wizards',    owners: 'Chip & Teddy',           h2h: 3, top5: 2, pts: 157, spiffs: 0, postseason: 0 }
+  { id: 'bigdogs',   name: 'Big Dogs',    owners: 'Bob H. & Chris',         h2h: 3, top5: 3, pts: 196, spiffs: 1, postseason: 0, derby: 0 },
+  { id: 'bluecheese',name: 'Blue Cheese', owners: 'Reg & John',             h2h: 2, top5: 2, pts: 165, spiffs: 0, postseason: 0, derby: 0 },
+  { id: 'clapperz',  name: 'Clapperz',   owners: 'Steve',                  h2h: 2, top5: 1, pts: 135, spiffs: 1, postseason: 0, derby: 0 },
+  { id: 'crankees',  name: 'Crankees',   owners: 'Drew & J',               h2h: 2, top5: 2, pts: 166, spiffs: 0, postseason: 0, derby: 0 },
+  { id: 'huterball', name: 'Huterball',  owners: 'Jeff',                   h2h: 2, top5: 1, pts: 157, spiffs: 1, postseason: 0, derby: 0 },
+  { id: 'jackpots',  name: 'Jackpots',   owners: 'Bill & Ray',             h2h: 0, top5: 1, pts: 126, spiffs: 0, postseason: 0, derby: 0 },
+  { id: 'legends',   name: 'Legends',    owners: 'Bobby A.',               h2h: 0, top5: 1, pts: 122, spiffs: 0, postseason: 0, derby: 0 },
+  { id: 'ool',       name: 'Out of Luck',owners: 'Rob W.',                 h2h: 0, top5: 1, pts: 105, spiffs: 0, postseason: 0, derby: 0 },
+  { id: 'slimey',    name: 'Slimey Dogs',owners: 'Don, Brendan & Kieran',  h2h: 1, top5: 1, pts: 109, spiffs: 0, postseason: 0, derby: 0 },
+  { id: 'wizards',   name: 'Wizards',    owners: 'Chip & Teddy',           h2h: 3, top5: 2, pts: 157, spiffs: 0, postseason: 0, derby: 0 }
 ];
 
 const SCHEDULE = {
@@ -1330,13 +1332,14 @@ function renderEarnings() {
   document.getElementById('earnings-body').innerHTML = TEAMS.map(t=>{
     const winMoney = (t.h2h+t.top5)*40;
     const spiffMoney = t.spiffs*15;
-    const total = winMoney+spiffMoney+t.postseason;
+    const total = winMoney+spiffMoney+t.postseason+t.derby;
     const net = total-1000;
     return `<tr>
       <td><div class="team-cell"><div class="name">${t.name}</div><div class="owners">${t.owners}</div></div></td>
       <td><span class="num">$${winMoney}</span></td>
       <td><span class="num">$${spiffMoney}</span></td>
       <td><span class="num">$${t.postseason}</span></td>
+      <td><span class="num">$${t.derby}</span></td>
       <td><span class="money">$${total}</span></td>
       <td><span class="money ${net<0?'neg':''}">${net>=0?'+':''}$${net}</span></td>
     </tr>`;
@@ -1384,7 +1387,7 @@ const ROUND_WEEKS = [14, 15, 16, 17];
    seed13: final Week 13 regular-season order, best seed first.
    rounds[14..17]: that week's individual scores, e.g. {BDG:87.4, ...}
    covering all 10 teams. Leave a round null until that week is final. */
-let seed13 = ['BDG','LOF','HBL','CRK','CLP','BLU','OOL','POT','SDG','WIZ'];
+let seed13 = ['BDG','CRK','WIZ','OOL','CLP','LOF','BLU','SDG','HBL','POT'];
 let rounds = { 14: null, 15: null, 16: null, 17: null };
 
 function comparePlayoffTeams(a, b, wins, cumPF, cumPA, h2h) {
