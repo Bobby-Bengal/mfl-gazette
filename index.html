@@ -388,7 +388,6 @@
               <th title="Top-5 scoring wins">Top-5 W</th>
               <th>Total W</th>
               <th>Pts For</th>
-              <th>Earnings</th>
             </tr>
           </thead>
           <tbody id="standings-body"></tbody>
@@ -1166,7 +1165,6 @@ function renderStandings() {
       <td><span class="num">${t.top5}</span></td>
       <td><span class="num" style="color:var(--text);">${tw}</span></td>
       <td><span class="num">${t.pts.toFixed(1)}</span></td>
-      <td><span class="money">$${tw*40}</span></td>
     </tr>`;
   }).join('');
 
