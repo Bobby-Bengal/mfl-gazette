@@ -458,8 +458,9 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">Playoff Bracket</span>
-        <span class="badge badge-gray">Live — updates as scores are entered</span>
+        <span class="badge badge-gray">Live — fills in from published Gazette reports</span>
       </div>
+      <div id="bracket-sync-note" style="font-family:'Inter',sans-serif;font-size:12px;color:var(--text3);padding:0 1.25rem 0.75rem;"></div>
       <div class="bracket-scroll">
         <div class="col-headers">
           <div class="col-h"><div class="col-h-week">Week 14</div><div class="col-h-sub">Round 1 · seeded</div></div>
@@ -507,7 +508,7 @@
         </div>
         <div class="admin-status" id="bracket-admin-status"></div>
         <div class="admin-row" style="border-top:1px solid rgba(255,255,255,0.15);padding-top:1rem;">
-          <div class="admin-note">This recalculates live in your browser but isn't saved anywhere permanent. When a week is final, use the button below to grab the updated data — paste it over the SEASON DATA block in this file's source, then re-upload to Netlify so everyone sees it.</div>
+          <div class="admin-note">The bracket now fills in automatically from each published Gazette report (Weeks 14–17) — no file edits needed. Use the boxes above only to preview a round before its report is published; previews live in your browser only and reset on reload. The data-block button below is a backup if Supabase is ever unreachable.</div>
           <button class="admin-btn secondary" style="margin-top:8px;" onclick="exportBracketData()">Copy Updated Data Block</button>
           <textarea class="admin-textarea" id="bracket-admin-export" style="margin-top:8px;display:none;color:#7ddc7d;background:rgba(0,0,0,0.3);" readonly></textarea>
         </div>
@@ -556,26 +557,10 @@
       </div>
     </div>
 
-    <!-- Tiebreaker / seeding rules -->
+    <!-- Playoff re-seeding rules (shown first during the playoffs) -->
     <div class="card">
       <div class="card-header">
-        <span class="card-title">a) Regular Season Standings → Playoff Seeding (Week 14 only)</span>
-        <span class="badge badge-gray">Applied in order</span>
-      </div>
-      <div style="padding:1rem 1.25rem;display:flex;flex-direction:column;gap:8px;">
-        <div class="fin-row"><span style="color:var(--text3);">1</span><span style="color:var(--text2);">Regular Season W-L</span></div>
-        <div class="fin-row"><span style="color:var(--text3);">2</span><span style="color:var(--text2);">Head to Head W-L among tied teams</span></div>
-        <div class="fin-row"><span style="color:var(--text3);">3</span><span style="color:var(--text2);">Net points head to head among tied teams (Points For minus Points Against)</span></div>
-        <div class="fin-row"><span style="color:var(--text3);">4</span><span style="color:var(--text2);">Strength of schedule (most total Points Against)</span></div>
-        <div class="fin-row"><span style="color:var(--text3);">5</span><span style="color:var(--text2);">Most total Points For</span></div>
-        <div class="fin-row" style="border:none;"><span style="color:var(--text3);">6</span><span style="color:var(--text2);">Coin toss</span></div>
-      </div>
-      <div style="padding:0 1.25rem 1rem;font-size:11px;color:var(--text3);">If more than two teams are tied, break the first tie then restart from #1. Determines the 1–10 seed entering Week 14.</div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <span class="card-title">b) Playoff Re-Seeding (after Round 1)</span>
+        <span class="card-title">Playoff Re-Seeding (after Round 1)</span>
         <span class="badge badge-gray">Applied in order</span>
       </div>
       <div style="padding:1rem 1.25rem;display:flex;flex-direction:column;gap:8px;">
@@ -586,6 +571,26 @@
         <div class="fin-row" style="border:none;"><span style="color:var(--text3);">5</span><span style="color:var(--text2);">Regular season seed</span></div>
       </div>
       <div style="padding:0 1.25rem 1rem;font-size:11px;color:var(--text3);">Applied after every postseason round (Weeks 14–17) to re-seed all 10 teams. The live bracket computes this automatically as scores are entered.</div>
+    </div>
+
+
+    <!-- Tiebreaker / seeding rules -->
+    <div class="card">
+      <div class="card-header" onclick="toggleSeedingRules()" style="cursor:pointer;" title="Show or hide">
+        <span class="card-title">Regular Season Standings → Playoff Seeding (Week 14 only)</span>
+        <span class="badge badge-gray" id="seeding-rules-toggle">Show ▾</span>
+      </div>
+      <div id="seeding-rules-body" style="display:none;">
+      <div style="padding:1rem 1.25rem;display:flex;flex-direction:column;gap:8px;">
+        <div class="fin-row"><span style="color:var(--text3);">1</span><span style="color:var(--text2);">Regular Season W-L</span></div>
+        <div class="fin-row"><span style="color:var(--text3);">2</span><span style="color:var(--text2);">Head to Head W-L among tied teams</span></div>
+        <div class="fin-row"><span style="color:var(--text3);">3</span><span style="color:var(--text2);">Net points head to head among tied teams (Points For minus Points Against)</span></div>
+        <div class="fin-row"><span style="color:var(--text3);">4</span><span style="color:var(--text2);">Strength of schedule (most total Points Against)</span></div>
+        <div class="fin-row"><span style="color:var(--text3);">5</span><span style="color:var(--text2);">Most total Points For</span></div>
+        <div class="fin-row" style="border:none;"><span style="color:var(--text3);">6</span><span style="color:var(--text2);">Coin toss</span></div>
+      </div>
+      <div style="padding:0 1.25rem 1rem;font-size:11px;color:var(--text3);">If more than two teams are tied, break the first tie then restart from #1. Determines the 1–10 seed entering Week 14.</div>
+      </div>
     </div>
 
     <!-- Example bracket simulation -->
@@ -1065,6 +1070,7 @@ async function loadLiveData() {
 
   const { data, error } = await client.from('posts').select('week,scores,spiff,created_at')
     .eq('type', 'report').order('created_at', { ascending: false });
+  const playoffReports = {};   // week (14–17) -> 5 games from the newest published report
   if (!error && data) {
     const seen = new Set();
     data.forEach(row => {
@@ -1072,6 +1078,7 @@ async function loadLiveData() {
       if (seen.has(w)) return;            // newest report for each week wins
       seen.add(w);
       const games = hqParseScores(row.scores);
+      if (w >= 14 && w <= 17 && games.length === 5) playoffReports[w] = games;
       if (games.length === 5 && Array.isArray(SCHEDULE[w])) {
         SCHEDULE[w] = games;
         weekScores[w] = Object.fromEntries(games.flatMap(g => [[g.h, g.hp], [g.a, g.ap]]));
@@ -1089,7 +1096,43 @@ async function loadLiveData() {
   if (standingsThru) document.getElementById('standings-source').textContent =
     `Through Week ${standingsThru} · from CBS standings (ties decided by that week's bench points)`;
   renderStandings(); renderWeekGrid(); renderAdmin(); renderEarnings();
+  syncBracketFromReports(playoffReports);
   if (activeWeek) openWeek(activeWeek);
+}
+
+/* ── Playoff score updater ──
+   Fills rounds[14..17] from the published Gazette reports (newest report per week),
+   in order, stopping at the first week with no report. Each round's report pairings are
+   checked against the bracket's own (re-seeded) pairings; any mismatch or exact score tie
+   is flagged on the bracket card so the commissioner can review it. */
+function syncBracketFromReports(reports) {
+  const notes = [], warns = [];
+  for (const week of ROUND_WEEKS) {
+    const games = reports[week];
+    if (!games) break;
+    const scores = {};
+    games.forEach(g => { scores[g.h] = g.hp; scores[g.a] = g.ap; });
+    const missing = ALL_TEAMS.filter(t => scores[t] == null);
+    if (missing.length) { warns.push(`Week ${week} report is missing ${missing.join(', ')} — bracket stopped before Week ${week}.`); break; }
+
+    // Pairings the bracket expects for this round, given the rounds already filled in.
+    const expected = computeBracket().roundResults.find(r => r.week === week);
+    const key = (x, y) => [x, y].sort().join('-');
+    const want = new Set((expected ? expected.matchups : []).map(m => key(m.aTeam, m.bTeam)));
+    const off = games.filter(g => !want.has(key(g.h, g.a))).map(g => `${g.h}–${g.a}`);
+    if (off.length) { warns.push(`Week ${week} report pairings don't match the bracket's seeding (${off.join(', ')}) — bracket stopped before Week ${week}. Check seeds or tiebreaks.`); break; }
+    games.filter(g => g.hp === g.ap).forEach(g => warns.push(`Week ${week}: ${g.h} and ${g.a} tied at ${g.hp} — bracket gives it to the higher seed; confirm the real tiebreak.`));
+
+    rounds[week] = scores;
+    notes.push(week);
+  }
+  renderBracket();
+  const el = document.getElementById('bracket-sync-note');
+  if (!el) return;
+  el.innerHTML = (notes.length
+      ? `Scores loaded from the Gazette for Week${notes.length > 1 ? 's' : ''} ${notes.join(', ')}.`
+      : 'No playoff reports published yet — Round 1 shows the Week 13 seeds.')
+    + warns.map(w => `<div style="color:#c0392b;margin-top:4px;">⚠ ${w}</div>`).join('');
 }
 
 const DRAFT_ORDER = ['Big Dogs','Legends','Clapperz','Crankees','Huterball','Blue Cheese','Out of Luck','Jackpots','Slimey Dogs','Wizards'];
@@ -1504,6 +1547,14 @@ function renderBracket() {
   html += '</div>';
 
   el.innerHTML = html;
+}
+
+/* ── Collapsible regular-season seeding rules ── */
+function toggleSeedingRules() {
+  const body = document.getElementById('seeding-rules-body');
+  const open = body.style.display === 'none';
+  body.style.display = open ? 'block' : 'none';
+  document.getElementById('seeding-rules-toggle').textContent = open ? 'Hide ▴' : 'Show ▾';
 }
 
 /* ── Commissioner admin panel ── */
