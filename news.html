@@ -1401,20 +1401,25 @@ function renderDashboard(week, dataKey = week) {
   const d = WEEK_DATA[dataKey] || {};
   if (!WEEK_DATA[dataKey] && !Array.isArray(GAZETTE_SCHEDULE[dataKey])) return '';
   const isLive = String(dataKey).startsWith('u');
+  // Playoffs (Weeks 14+): top-5 wins no longer count, so no ★ on results, and the
+  // Season Record card freezes at the final regular-season record (Week 13).
+  const REG_SEASON_WEEKS = 13;
+  const isPlayoff = isLive && week > REG_SEASON_WEEKS;
+  const recWeek = isPlayoff ? REG_SEASON_WEEKS : week;
 
   // Season record = H2H wins + top-5 wins (2 decisions per team per week).
   // Source of truth is the CBS standings snapshot for this week (CBS breaks ties with
   // that week's bench points). If the snapshot wasn't saved, fall back to computing it
   // from the saved scores and say so on the card.
-  const snap = isLive ? standingsTable(week) : null;
+  const snap = isLive ? standingsTable(recWeek) : null;
   const rec = {};   // abbr -> { w, l }
   const missingWeeks = [];
   if (snap) {
     snap.forEach(r => rec[r.team] = { w: r.wins, l: r.losses });
-    d.cumPts = Object.fromEntries(snap.map(r => [r.team, r.pf]));
+    if (!isPlayoff) d.cumPts = Object.fromEntries(snap.map(r => [r.team, r.pf]));
   } else {
     Object.keys(TEAM_ABBR).forEach(t => rec[t] = { w: 0, l: 0 });
-    for (let w = 1; w <= week; w++) {
+    for (let w = 1; w <= recWeek; w++) {
       const games = GAZETTE_SCHEDULE[isLive ? 'u' + w : w];
       const real = Array.isArray(games) && games.some(g => g.hp > 0 || g.ap > 0);
       if (!real) { missingWeeks.push(w); continue; }
@@ -1431,7 +1436,7 @@ function renderDashboard(week, dataKey = week) {
   d.wins = Object.fromEntries(Object.entries(rec).map(([t, r]) => [t, r.w]));
   const sourceNote = snap
     ? `<div style="font-family:'Inter',sans-serif;font-size:10px;color:var(--ink4);margin-top:8px;">From CBS standings · ties decided by bench points</div>`
-    : (isLive ? `<div style="font-family:'Inter',sans-serif;font-size:10px;color:var(--ink4);margin-top:8px;">Computed from scores — CBS standings not saved for Wk ${week}</div>` : '');
+    : (isLive ? `<div style="font-family:'Inter',sans-serif;font-size:10px;color:var(--ink4);margin-top:8px;">Computed from scores — CBS standings not saved for Wk ${recWeek}</div>` : '');
   const missingNote = missingWeeks.length
     ? `<div style="font-family:'Inter',sans-serif;font-size:11px;color:var(--red);margin-top:8px;">Missing scores for Wk ${missingWeeks.join(', ')}</div>` : '';
 
@@ -1506,7 +1511,8 @@ function renderDashboard(week, dataKey = week) {
     // tiebreaks match CBS); otherwise fall back to comparing scores.
     const wr = isLive ? weekResultsFromStandings(week) : null;
     const topCut = topFiveCutoff(matchups);
-    const top5 = new Set(wr ? Object.keys(wr).filter(t => wr[t].top5Win)
+    const top5 = new Set(isPlayoff ? []
+                       : wr ? Object.keys(wr).filter(t => wr[t].top5Win)
                             : allScores.filter(s=>s.pts>=topCut).map(s=>s.team));
     return matchups.map((m,i)=>{
       const hWin = wr && wr[m.h] ? wr[m.h].h2hWin : m.hp >= m.ap;
@@ -1529,7 +1535,7 @@ function renderDashboard(week, dataKey = week) {
 
         <div style="background:var(--paper2);border:1px solid var(--rule);border-top:3px solid var(--ink);padding:1rem;">
           <div style="font-family:'Inter',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink3);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--rule);">
-            Week ${week} Results &nbsp;·&nbsp; <span style="color:var(--gold);">★ = Top 5 score</span>
+            Week ${week} Results${isPlayoff ? '' : ` &nbsp;·&nbsp; <span style="color:var(--gold);">★ = Top 5 score</span>`}
           </div>
           ${resultsHtml}
         </div>
@@ -1548,14 +1554,14 @@ function renderDashboard(week, dataKey = week) {
 
         <div style="background:var(--paper2);border:1px solid var(--rule);border-top:3px solid var(--gold);padding:1rem;">
           <div style="font-family:'Inter',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink3);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--rule);">
-            Point Pool · Thru Wk ${week}
+            Point Pool · ${isLive && week > 17 ? 'Final · Thru Wk 17' : `Thru Wk ${week}`}
           </div>
           ${ptsHtml}
         </div>
 
         <div style="background:var(--paper2);border:1px solid var(--rule);border-top:3px solid var(--ink2);padding:1rem;">
           <div style="font-family:'Inter',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink3);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--rule);">
-            Season Record · Thru Wk ${week} &nbsp;·&nbsp; <span style="color:var(--ink4);">H2H + Top 5</span>
+            ${isPlayoff ? 'Regular Season Final · Wk 13' : `Season Record · Thru Wk ${week}`} &nbsp;·&nbsp; <span style="color:var(--ink4);">H2H + Top 5</span>
           </div>
           ${winsHtml}
           ${missingNote}
