@@ -375,8 +375,8 @@
 
     <div class="card">
       <div class="card-header">
-        <span class="card-title">Regular Season Standings</span>
-        <span class="badge badge-gray">Weeks 1–13 · $40/win</span>
+        <span class="card-title">Season Standings</span>
+        <span class="badge badge-gray">Wins Wks 1–13 · $40/win · Points Wks 1–17</span>
       </div>
       <div style="overflow-x:auto;">
         <table>
@@ -1052,7 +1052,8 @@ function hqParseScores(raw) {
     return { h: ab(m[1]), hp: parseFloat(m[2]), a: ab(m[3]), ap: parseFloat(m[4]) };
   }).filter(Boolean);
 }
-let standingsThru = 0;
+let standingsThru = 0;   // last week with a CBS standings snapshot (records freeze at Week 13)
+let pointsThru = 0;      // last week counted in Pts For / Point Pool (runs through Week 17)
 
 async function loadLiveData() {
   if (typeof supabase === 'undefined') return;
@@ -1067,6 +1068,7 @@ async function loadLiveData() {
     });
     currentWeek = Math.min(18, standingsThru + 1);
   }
+  pointsThru = standingsThru;
 
   const { data, error } = await client.from('posts').select('week,scores,spiff,created_at')
     .eq('type', 'report').order('created_at', { ascending: false });
@@ -1090,11 +1092,29 @@ async function loadLiveData() {
     });
   }
 
+  // Playoff points (Weeks 14–17) count toward the season total and the Point Pool.
+  // Wins stay frozen at Week 13; Week 18 Derby points never count. Adds each published
+  // playoff week in order and stops at the first week with no complete report.
+  if (standingsThru >= 13) {
+    for (let w = standingsThru + 1; w <= 17; w++) {
+      const games = playoffReports[w];
+      if (!games) break;
+      const wk = Object.fromEntries(games.flatMap(g => [[g.h, g.hp], [g.a, g.ap]]));
+      if (TEAMS.some(t => wk[HQ_ABBR[t.id]] == null)) break;
+      TEAMS.forEach(t => { t.pts += wk[HQ_ABBR[t.id]]; });
+      pointsThru = w;
+    }
+  }
+  // Current week = the one after the last week counted, so it keeps moving in the playoffs.
+  if (pointsThru) currentWeek = Math.min(18, pointsThru + 1);
+
   const sel = document.getElementById('cur-week-sel');
   if (sel && [...sel.options].some(o => parseInt(o.value) === currentWeek)) sel.value = currentWeek;
   document.getElementById('header-week').textContent = weekLabel(currentWeek);
   if (standingsThru) document.getElementById('standings-source').textContent =
-    `Through Week ${standingsThru} · from CBS standings (ties decided by that week's bench points)`;
+    pointsThru > standingsThru
+      ? `Wins final through Week ${standingsThru} · Points through Week ${pointsThru}${pointsThru === 17 ? ' (final)' : ''} · from CBS (ties decided by that week's bench points)`
+      : `Through Week ${standingsThru} · from CBS standings (ties decided by that week's bench points)`;
   renderStandings(); renderWeekGrid(); renderAdmin(); renderEarnings();
   syncBracketFromReports(playoffReports);
   if (activeWeek) openWeek(activeWeek);
