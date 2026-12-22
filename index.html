@@ -1452,13 +1452,30 @@ const ROUND_WEEKS = [14, 15, 16, 17];
 let seed13 = ['BDG','CRK','WIZ','OOL','CLP','LOF','BLU','SDG','HBL','POT'];
 let rounds = { 14: null, 15: null, 16: null, 17: null };
 
-function comparePlayoffTeams(a, b, wins, cumPF, cumPA, h2h) {
-  if (wins[b] !== wins[a]) return wins[b] - wins[a];
-  if (cumPF[b] !== cumPF[a]) return cumPF[b] - cumPF[a];
-  if (h2h[a] && h2h[a][b]) return h2h[a][b] === 'win' ? -1 : 1;
-  const netA = cumPF[a] - cumPA[a], netB = cumPF[b] - cumPA[b];
-  if (netB !== netA) return netB - netA;
-  return seed13.indexOf(a) - seed13.indexOf(b);
+// Ranks teams by the re-seeding chain, best first. Same logic as playoffSeeding() in
+// news.html (Gazette): change both together. h2h[a][b] = a's playoff wins minus losses
+// against b, so a split of two meetings is 0 and moves on to net points. In ties of three
+// or more, teams still level after a step separates part of the group restart from the top.
+function rankPlayoffTeams(teams, wins, cumPF, cumPA, h2h) {
+  const r2 = n => Math.round(n * 100) / 100;
+  const steps = [
+    t => wins[t],
+    t => r2(cumPF[t]),
+    (t, group) => group.reduce((sum, o) => sum + (h2h[t][o] || 0), 0),
+    t => r2(cumPF[t] - cumPA[t]),
+    t => -seed13.indexOf(t)
+  ];
+  const rank = group => {
+    if (group.length < 2) return group;
+    for (const step of steps) {
+      const by = {};
+      group.forEach(t => { const v = step(t, group); (by[v] = by[v] || []).push(t); });
+      const vals = Object.keys(by).map(Number).sort((a, b) => b - a);
+      if (vals.length > 1) return vals.flatMap(v => rank(by[v]));
+    }
+    return group;
+  };
+  return rank(teams.slice());
 }
 
 function computeBracket() {
@@ -1491,11 +1508,12 @@ function computeBracket() {
       cumPF[m.aTeam] += m.aPts; cumPF[m.bTeam] += m.bPts;
       cumPA[m.aTeam] += m.bPts; cumPA[m.bTeam] += m.aPts;
       wins[m.winner]++;
-      h2h[m.aTeam][m.bTeam] = m.winner === m.aTeam ? 'win' : 'loss';
-      h2h[m.bTeam][m.aTeam] = m.winner === m.bTeam ? 'win' : 'loss';
+      const aNet = m.winner === m.aTeam ? 1 : -1;
+      h2h[m.aTeam][m.bTeam] = (h2h[m.aTeam][m.bTeam] || 0) + aNet;
+      h2h[m.bTeam][m.aTeam] = (h2h[m.bTeam][m.aTeam] || 0) - aNet;
     });
 
-    const seedsAfter = ALL_TEAMS.slice().sort((a,b) => comparePlayoffTeams(a, b, wins, cumPF, cumPA, h2h));
+    const seedsAfter = rankPlayoffTeams(ALL_TEAMS, wins, cumPF, cumPA, h2h);
 
     roundResults.push({ week, seedsEntering, matchups, played: true, seedsAfter });
     prevSeeds = seedsAfter;
@@ -1503,7 +1521,7 @@ function computeBracket() {
 
   const finalPlayed = roundResults.length === 4 && roundResults[3].played;
   const standings = finalPlayed
-    ? ALL_TEAMS.slice().sort((a,b) => comparePlayoffTeams(a, b, wins, cumPF, cumPA, h2h))
+    ? rankPlayoffTeams(ALL_TEAMS, wins, cumPF, cumPA, h2h)
     : null;
 
   return { roundResults, wins, cumPF, cumPA, standings };
