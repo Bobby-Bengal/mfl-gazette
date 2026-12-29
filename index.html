@@ -523,7 +523,7 @@
             <span class="badge badge-gold">All 10 Teams</span>
           </div>
           <div style="padding:1rem 1.25rem;font-size:13px;color:var(--text2);line-height:1.7;">
-            All 10 teams enter the postseason after Week 13 — no byes, no separate brackets. Every team is seeded 1–10 based on regular season record, then re-seeded after each of the four rounds (Weeks 14–17) based on cumulative postseason results. Final placement after Week 17 sets the payout.
+            All 10 teams enter the postseason after Week 13 — no byes, no separate brackets. Every team is seeded 1–10 based on regular season record, then re-seeded after each of the first three rounds (Weeks 14–16) based on cumulative postseason results. The Week 17 games decide the final places: seeds 1 and 2 play for 1st, 3 and 4 for 3rd, 5 and 6 for 5th, 7 and 8 for 7th, and 9 and 10 for 9th. The winner takes the higher place and its payout; the loser takes the next one.
           </div>
         </div>
       </div>
@@ -570,7 +570,7 @@
         <div class="fin-row"><span style="color:var(--text3);">4</span><span style="color:var(--text2);">Net playoffs points (Points For minus Points Against)</span></div>
         <div class="fin-row" style="border:none;"><span style="color:var(--text3);">5</span><span style="color:var(--text2);">Regular season seed</span></div>
       </div>
-      <div style="padding:0 1.25rem 1rem;font-size:11px;color:var(--text3);">Applied after every postseason round (Weeks 14–17) to re-seed all 10 teams. The live bracket computes this automatically as scores are entered.</div>
+      <div style="padding:0 1.25rem 1rem;font-size:11px;color:var(--text3);">Applied after Weeks 14, 15 and 16 to re-seed all 10 teams. There is no re-seeding after Week 17: those games decide the final places. The live bracket computes this automatically as scores are entered.</div>
     </div>
 
 
@@ -1430,10 +1430,12 @@ function renderAdmin() {
 
 /* ══════════════════════════════════════════════
    PLAYOFF BRACKET
-   Round 1 pairs by seed (1v10, 2v9, 3v8, 4v7, 5v6). After every round,
+   Round 1 pairs by seed (1v10, 2v9, 3v8, 4v7, 5v6). After Weeks 14-16,
    all 10 teams are re-seeded by (wins, then cumulative points scored)
    and paired adjacent (1v2, 3v4, 5v6, 7v8, 9v10) through Week 17.
-   Final standings after Round 4 set the payout (PLAYOFF_PRIZES above).
+   Week 17 games decide the final places directly (no re-seeding after them):
+   1v2 winner = 1st, loser = 2nd; 3v4 winner = 3rd, loser = 4th; and so on.
+   Those places set the payout (PLAYOFF_PRIZES above).
    Re-seeding tiebreak chain (see Rules tab, "b) Playoff Re-Seeding"):
    1. Playoffs W-L  2. Playoffs total Points For  3. Playoffs head-to-
    head W-L (if the two teams have played each other)  4. Net playoff
@@ -1520,8 +1522,9 @@ function computeBracket() {
   }
 
   const finalPlayed = roundResults.length === 4 && roundResults[3].played;
+  // Week 17 matchups are in seed order (1v2, 3v4, ...): winner takes the higher place, loser the next.
   const standings = finalPlayed
-    ? rankPlayoffTeams(ALL_TEAMS, wins, cumPF, cumPA, h2h)
+    ? roundResults[3].matchups.flatMap(m => [m.winner, m.winner === m.aTeam ? m.bTeam : m.aTeam])
     : null;
 
   return { roundResults, wins, cumPF, cumPA, standings };

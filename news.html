@@ -1400,6 +1400,8 @@ function topFiveCutoff(games) {
    Built from the scores in the published playoff reports, Week 14 through `week`.
    Order: 1. Playoffs W-L  2. Playoffs total Points For  3. Playoffs head-to-head W-L,
    if applicable  4. Net playoffs points (PF minus PA)  5. Regular season seed.
+   Week 17 is different: its games decide the final places directly (1v2 winner = 1st,
+   loser = 2nd; 3v4 winner = 3rd, loser = 4th; ...). Same rule as index.html.
    PLAYOFF_SEED13 = final Week 13 seeds, best first. Must match seed13 in index.html.
 ════════════════════════════════════════════ */
 const PLAYOFF_SEED13 = ['BDG','CRK','WIZ','OOL','CLP','LOF','BLU','SDG','HBL','POT'];
@@ -1459,7 +1461,13 @@ function playoffSeeding(week) {
       st[g.a].pf = r2(st[g.a].pf + g.ap); st[g.a].pa = r2(st[g.a].pa + g.hp);
       played.push({ win, lose });
     });
-    order = rank(PLAYOFF_SEED13.slice(), w === week ? notes : null);
+    if (w === 17) {
+      // played's last 5 entries are this week's games. Put them in seed order; winner first, then loser.
+      const top = p => Math.min(order.indexOf(p.win), order.indexOf(p.lose));
+      order = played.slice(-games.length).sort((a, b) => top(a) - top(b)).flatMap(p => [p.win, p.lose]);
+    } else {
+      order = rank(PLAYOFF_SEED13.slice(), w === week ? notes : null);
+    }
   }
   return { rows: order.map(t => st[t]), notes, scoreTies, missing };
 }
@@ -1493,7 +1501,7 @@ function playoffSeedingHtml(week) {
       </table>
       ${notes.map((n, i) => `<div style="${small}color:var(--ink2);"><sup style="color:var(--red);">${i + 1}</sup> ${n.teams.join(', ')} ${n.text}.</div>`).join('')}
       ${scoreTies.map(t => `<div style="${small}color:var(--red);">${t}</div>`).join('')}
-      <div style="${small}color:var(--ink3);">Ranked by playoffs W-L, then playoffs total points. If still tied: head-to-head, net points, regular season seed.</div>`;
+      <div style="${small}color:var(--ink3);">${isFinal ? 'Final places decided by the Week 17 games: the winner takes the higher place, the loser the next.' : 'Ranked by playoffs W-L, then playoffs total points. If still tied: head-to-head, net points, regular season seed.'}</div>`;
   return `
       <div style="${font}font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink);margin-bottom:0.75rem;padding-bottom:4px;border-bottom:2px solid var(--ink);">${isFinal ? 'Final Playoff Standings' : `Week ${week + 1} Seeding`}</div>
       <div style="background:var(--paper2);border:1px solid var(--rule);border-top:3px solid var(--gold);padding:1rem;margin-bottom:1.75rem;">
